@@ -1,9 +1,97 @@
 # Telco Customer Churn: Production ML System
 
-An end-to-end churn-scoring system. It covers leak-free data splitting, a class-imbalance-aware
-LightGBM model compared against three baselines, and a business-cost-optimised decision threshold.
-The model is served through a **FastAPI REST service** and a **batch CLI**, and the repo includes
-latency/throughput benchmarking and a PSI/KS **drift monitor**.
+Predicts which telecom customers are likely to cancel, and serves those predictions through a
+REST API and a batch command-line tool.
+
+## How to run
+
+Needs **Python 3.12 or newer**. Run every command from the repository root.
+
+**1. Set up (once)**
+
+```bash
+git clone https://github.com/Rishhiraj/telco-churn-ml-system.git
+cd telco-churn-ml-system
+python -m venv .venv
+source .venv/bin/activate            # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+**2. Rebuild data, model and evaluation** (optional: the trained model is already included)
+
+```bash
+python -m src.data_pipeline          # check data, split into train / validation / test
+python -m src.train                  # train baselines + LightGBM, pick threshold, save model (~1 min)
+python -m src.evaluate               # metrics, confusion matrix, PR curve, drift scenarios
+```
+
+**3. Run the tests**
+
+```bash
+python -m pytest -q                  # 25 passed
+```
+
+**4. Use the model**
+
+```bash
+uvicorn serving.app:app --port 8000  # REST API; open http://localhost:8000/docs to try it
+```
+
+In a second terminal (with the same `.venv` activated):
+
+```bash
+python -m serving.app --input data/test.csv --output outputs/scored.csv   # batch scoring
+python -m serving.benchmark                                               # latency / throughput (~2 min)
+```
+
+## What this repo does
+
+A telecom operator wants to send a retention offer (a discount or upgrade) to customers who are
+about to cancel. Offers cost money, and missing a customer who leaves costs much more, so the
+system has to decide **who to contact**.
+
+For each customer (19 attributes such as contract type, tenure, monthly charges and payment
+method) the system returns:
+
+* a **churn probability** between 0 and 1,
+* a **contact / don't-contact decision**, using the threshold that minimises expected business
+  cost (offer $50, lost customer $500),
+* **warnings** if the input looks unusual (missing value, unseen category, value outside the
+  training range).
+
+It works in two modes from the same saved model: an **online API** for scoring one customer on
+demand (for example in a call-centre screen) and a **batch CLI** for scoring a whole customer file
+(for example nightly).
+
+## How it works
+
+1. **Data and split** (`src/data_pipeline.py`). Loads the IBM Telco dataset (7,043 customers,
+   26.5% churners), checks its SHA-256, cleans it, audits it for leakage, and makes a stratified
+   60 / 20 / 20 train / validation / test split. Customers with identical attributes are kept in
+   the same split so nothing leaks between them.
+2. **Training** (`src/train.py`). Builds one scikit-learn `Pipeline` (impute → one-hot encode →
+   model) so every transformation is learned from the **training** split only. It compares a
+   dummy baseline, a hand-written rule, a class-weighted logistic regression and LightGBM (tuned by
+   5-fold cross-validation). The decision threshold (0.24) is then chosen on the **validation**
+   split to minimise expected cost, and the model is saved to `artifacts/model.joblib` with its
+   settings and checksum in `artifacts/metadata.json`.
+3. **Evaluation and monitoring** (`src/evaluate.py`). Re-loads the saved model, scores the
+   untouched **test** split (PR-AUC, recall at precision ≥ 0.6, F1-macro, cost), and runs drift
+   checks (PSI and Kolmogorov-Smirnov) on simulated scenarios such as a price rise or a new
+   customer campaign.
+4. **Serving** (`serving/app.py`, `serving/schemas.py`). Loads the model once and verifies its
+   checksum. The FastAPI service exposes `/health`, `/predict` and `/predict/batch`, and Pydantic
+   rejects malformed input with a clear 422 error. The same file is the batch CLI: it validates
+   each row, scores in bulk, writes `customerID` + probability + decision, and puts invalid rows
+   in a separate rejects file. If the model cannot be loaded or fails, a rule-based fallback
+   answers so the service never goes down.
+5. **Profiling** (`serving/benchmark.py`). Starts the real API and measures p50 / p95 / p99
+   latency, throughput and batch speed, and checks how edge-case inputs are handled.
+6. **Tests** (`tests/test_system.py`). Check the split for leakage, train-only fitting, the schema,
+   that batch and single-row scoring give identical results, the API, the batch CLI, error
+   handling and the fallback.
+
+## Key facts
 
 | | |
 |---|---|
@@ -15,10 +103,8 @@ latency/throughput benchmarking and a PSI/KS **drift monitor**.
 | **Serving latency** | HTTP `/predict` p50 **12.8 ms**, p95 16.9 ms, p99 20.1 ms (1 worker, 2 vCPU) |
 | **Batch throughput** | ~27k records/s end-to-end (with validation), ~106k records/s model-only |
 
-## Requirements
-
-* **Python 3.12 or newer** (tested on 3.12 and 3.13). The pinned NumPy 2.5 / pandas 3.0 wheels do not exist for Python 3.11 or older.
-* Wheels are available for Linux x86-64, Windows x64, and macOS 14+ on Apple Silicon.
+Tested on Python 3.12 and 3.13 (Linux x86-64, Windows x64, macOS 14+ on Apple Silicon). The pinned
+NumPy 2.5 / pandas 3.0 do not support Python 3.11 or older.
 
 ## Repository layout
 
@@ -42,17 +128,7 @@ telco-churn-ml-system/
     └── test_system.py   25 tests: leakage, schema, inference integrity, API, batch CLI, fallback
 ```
 
-## Quickstart
-
-```bash
-git clone https://github.com/Rishhiraj/telco-churn-ml-system.git
-cd telco-churn-ml-system
-python -m venv .venv
-source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-Run every command from the repository root.
+## What each command produces
 
 | Step | Command | Output |
 |---|---|---|
