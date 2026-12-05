@@ -4,7 +4,7 @@ Run:  python -m src.train
 Protocol (no information from val/test reaches model fitting):
   * hyper-parameters  -> 5-fold stratified CV on TRAIN (PR-AUC)
   * decision threshold -> minimum business cost on VALIDATION
-  * reported numbers   -> TEST, touched exactly once
+  * reported numbers   -> TEST, used only for final reporting (no decision is taken on it)
 """
 from __future__ import annotations
 

@@ -8,7 +8,7 @@ latency/throughput benchmarking and a PSI/KS **drift monitor**.
 | | |
 |---|---|
 | **Problem** | Predict whether a subscriber will churn, so that a retention offer can be targeted before the next billing cycle (binary classification, 26.5% positives) |
-| **Data** | IBM Telco Customer Churn: 7,043 customers × 19 features, downloaded automatically with a SHA-256 check |
+| **Data** | IBM Telco Customer Churn: 7,043 customers × 19 features, committed in `data/` and SHA-256-verified (downloaded automatically only if missing) |
 | **Model** | scikit-learn `Pipeline` (impute → one-hot → LightGBM), tuned with 5-fold CV on train |
 | **Test PR-AUC** | **0.641** (95% CI 0.591–0.693) vs 0.265 for the prior-only baseline |
 | **Decision rule** | threshold 0.24, chosen on the validation set to minimise expected retention cost |
@@ -39,7 +39,7 @@ telco-churn-ml-system/
 │   ├── schemas.py       Pydantic input/output schemas
 │   └── benchmark.py     latency / throughput profiling + edge-case probe
 └── tests/
-    └── test_system.py   23 tests: leakage, schema, inference integrity, API, batch CLI, fallback
+    └── test_system.py   25 tests: leakage, schema, inference integrity, API, batch CLI, fallback
 ```
 
 ## Quickstart
@@ -59,9 +59,9 @@ Run every command from the repository root.
 | 1. Data + split | `python -m src.data_pipeline` | `data/{train,val,test}.csv`, `artifacts/leakage_audit.json` |
 | 2. Train | `python -m src.train` (~1 min) | `artifacts/model.joblib`, `metadata.json`, `metrics.json`, ... |
 | 3. Evaluate + drift | `python -m src.evaluate` | confusion matrix, PR curve (`artifacts/pr_curve_eval.png`), `artifacts/drift_report.json` |
-| 4. Tests | `python -m pytest -q` | 23 passed |
+| 4. Tests | `python -m pytest -q` | 25 passed |
 | 5. Serve | `uvicorn serving.app:app --port 8000` | API on :8000, docs at `/docs` |
-| 6. Batch score | `python -m serving.app --input data/test.csv --output outputs/scored.csv` | scored CSV + `.rejects.csv` |
+| 6. Batch score | `python -m serving.app --input data/test.csv --output outputs/scored.csv` | `outputs/scored.csv` (+ `outputs/scored.rejects.csv` if any row is invalid) |
 | 7. Benchmark | `python -m serving.benchmark` (~2 min) | `artifacts/benchmark.json` |
 
 The trained artifacts are committed, so steps 3–7 also work without retraining. Retraining
@@ -99,7 +99,7 @@ Sending the same body with `"tenure": -5` returns HTTP 422
 To simulate degradation, run `CHURN_FORCE_FALLBACK=1 uvicorn serving.app:app`
 (Windows PowerShell: `$env:CHURN_FORCE_FALLBACK="1"; uvicorn serving.app:app`).
 
-The batch CLI writes the same `warnings` as the API in a `warnings` column. Rows that fail validation go to `<output>.rejects.csv` with the reason.
+The batch CLI writes the same `warnings` as the API in a `warnings` column. Rows that fail validation go to a `.rejects.csv` file next to the output (`scored.csv` → `scored.rejects.csv`) with the reason. The CLI logs a start line, one line per chunk and a JSON summary, and exits with code 2 if the input is unreadable, has missing columns, or no row could be scored.
 
 ## Results summary (held-out test set)
 

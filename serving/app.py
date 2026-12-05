@@ -6,7 +6,8 @@ Batch:   python -m serving.app --input data/test.csv --output outputs/scored.csv
 Both paths share one ModelService, so online and batch predictions are
 identical (no training/serving skew). Batch CLI:
 * Validates every row with the same Pydantic schema as the API;
-  invalid rows go to <output>.rejects.csv with the reason (never silently dropped).
+  invalid rows go to a .rejects.csv next to the output (scored.csv -> scored.rejects.csv)
+  with the reason, never silently dropped.
 * Scores valid rows in vectorised chunks, writes customerID + score + decision.
 * Logs throughput (records/sec) and exits non-zero if nothing could be scored.
 """
@@ -30,6 +31,7 @@ import pandas as pd
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import ValidationError
 
 from src import data_pipeline as C
@@ -172,6 +174,14 @@ async def validation_handler(request: Request, exc: RequestValidationError):
         details=details).model_dump())
 
 
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException):
+    # 404 / 405 etc. use the same error body as 422 and 503
+    code = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}.get(exc.status_code, "HTTP_ERROR")
+    return JSONResponse(status_code=exc.status_code, headers=getattr(exc, "headers", None),
+                        content=ErrorResponse(error_code=code, message=str(exc.detail)).model_dump())
+
+
 @app.exception_handler(Exception)
 async def unhandled_handler(request: Request, exc: Exception):
     log.exception("unhandled error")
@@ -251,22 +261,33 @@ def validate_rows(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 def run_batch(input_path: str, output_path: str, chunksize: int = 50_000) -> dict:
     t_start = time.perf_counter()
+    batch_log.info("batch start input=%s output=%s", input_path, output_path)
     svc = ModelService()
     out = Path(output_path)
+    rej_path = out.with_suffix(".rejects.csv")
     out.parent.mkdir(parents=True, exist_ok=True)
+    for stale in (out, rej_path):          # never leave results of an earlier run behind
+        stale.unlink(missing_ok=True)
     n_in = n_ok = n_bad = 0
     t_score = 0.0
     first = True
     rejects = []
-    for chunk in pd.read_csv(input_path, chunksize=chunksize):
+    try:
+        chunks = pd.read_csv(input_path, chunksize=chunksize)
+    except (FileNotFoundError, pd.errors.EmptyDataError) as exc:
+        batch_log.error("cannot read input %s: %s", input_path, exc)
+        sys.exit(2)
+    for i, chunk in enumerate(chunks):
         missing = set(COLS) - set(chunk.columns)
         if missing:
-            raise SystemExit(f"Input missing required columns: {sorted(missing)}")
+            batch_log.error("input missing required columns: %s", sorted(missing))
+            sys.exit(2)
         n_in += len(chunk)
         valid, bad = validate_rows(_coerce(chunk))
         rejects.append(bad)
         n_bad += len(bad)
         if valid.empty:
+            batch_log.info("chunk %d: %d rows, 0 scored, %d rejected", i + 1, len(chunk), len(bad))
             continue
         t0 = time.perf_counter()
         proba, scorer = svc.score(valid)
@@ -279,9 +300,10 @@ def run_batch(input_path: str, output_path: str, chunksize: int = 50_000) -> dic
         res.to_csv(out, mode="w" if first else "a", header=first, index=False)
         first = False
         n_ok += len(valid)
+        batch_log.info("chunk %d: %d rows, %d scored, %d rejected", i + 1, len(chunk), len(valid), len(bad))
     rej = pd.concat(rejects) if rejects else pd.DataFrame()
     if len(rej):
-        rej.to_csv(out.with_suffix(".rejects.csv"), index=False)
+        rej.to_csv(rej_path, index=False)
     total = time.perf_counter() - t_start
     summary = {"input_rows": n_in, "scored": n_ok, "rejected": n_bad,
                "model_version": svc.version, "wall_seconds": round(total, 3),

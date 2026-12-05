@@ -165,6 +165,7 @@ def drift_report():
 
     ref = json.loads((C.ARTIFACT_DIR / "drift_reference.json").read_text())
     model = joblib.load(C.ARTIFACT_DIR / "model.joblib")
+    thr = json.loads((C.ARTIFACT_DIR / "metadata.json").read_text())["threshold"]
     _, _, te = load_splits()
     rng = np.random.default_rng(7)
 
@@ -188,7 +189,7 @@ def drift_report():
         report[name] = {
             "n_alert": int((t.status == "ALERT").sum()), "n_warn": int((t.status == "WARN").sum()),
             "mean_score": round(float(p.mean()), 4), "ref_mean_score": round(ref["score"]["mean"], 4),
-            "flag_rate": round(float((p >= 0.24).mean()), 4),
+            "flag_rate": round(float((p >= thr).mean()), 4),
             "top": t.head(6).round(4).replace({np.nan: None}).to_dict("records"),
         }
         print(f"\n== {name}: alerts={report[name]['n_alert']} warns={report[name]['n_warn']} "

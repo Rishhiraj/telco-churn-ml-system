@@ -3,11 +3,15 @@
 Run: python -m pytest -q
 """
 import json
+import warnings
 
 import numpy as np
 import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
+
+# third-party deprecation notice emitted by starlette's TestClient; not about this code
+warnings.filterwarnings("ignore", message="Using `httpx` with `starlette.testclient`")
+from fastapi.testclient import TestClient  # noqa: E402
 
 from src import data_pipeline as C
 from src.data_pipeline import load_splits
@@ -123,7 +127,7 @@ def test_fallback_when_model_unavailable(tmp_path):
     assert scorer == "fallback_heuristic" and 0 <= p[0] <= 1
 
 
-# ---------------------------------------------------------------- added in review
+# ---------------------------------------------------------------- edge cases
 def test_numeric_customer_id_and_all_numerics_missing(client):
     r = client.post("/predict", json={**GOOD, "customerID": 98765, "tenure": None,
                                       "MonthlyCharges": None, "TotalCharges": None})
@@ -163,3 +167,25 @@ def test_batch_cli_messy_file(tmp_path):
     assert "12345" in scored["customerID"].astype(str).tolist()
     assert scored["warnings"].fillna("").str.contains("unseen_category:PaymentMethod").any()
     assert len(pd.read_csv(out.with_suffix(".rejects.csv"))) == 2
+
+
+def test_batch_cli_bad_input_and_no_stale_files(tmp_path):
+    from serving.app import run_batch
+    out = tmp_path / "out.csv"
+    empty = tmp_path / "empty.csv"
+    empty.write_text("")
+    with pytest.raises(SystemExit) as e:
+        run_batch(str(empty), str(out))
+    assert e.value.code == 2
+    # a clean run must remove a rejects file left over from an earlier run
+    out.with_suffix(".rejects.csv").write_text("customerID,reason\nold,stale\n")
+    good = tmp_path / "good.csv"
+    load_splits()[2].head(3).to_csv(good, index=False)
+    assert run_batch(str(good), str(out))["rejected"] == 0
+    assert not out.with_suffix(".rejects.csv").exists() and len(pd.read_csv(out)) == 3
+
+
+def test_unknown_route_uses_uniform_error_body(client):
+    r = client.get("/no-such-endpoint")
+    assert r.status_code == 404 and r.json()["error_code"] == "NOT_FOUND"
+    assert client.get("/predict").json()["error_code"] == "METHOD_NOT_ALLOWED"
