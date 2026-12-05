@@ -44,6 +44,20 @@ python -m serving.app --input data/test.csv --output outputs/scored.csv   # batc
 python -m serving.benchmark                                               # latency / throughput (~2 min)
 ```
 
+**Or run everything with Docker** (no Python setup needed)
+
+```bash
+docker build -t churn-api .
+docker run --rm -p 8000:8000 churn-api                 # REST API; open http://localhost:8000/docs
+docker run --rm churn-api python -m pytest -q          # tests inside the container
+docker run --rm -v "$(pwd)/outputs:/app/outputs" churn-api \
+    python -m serving.app --input data/test.csv --output outputs/scored.csv   # batch -> ./outputs/scored.csv
+```
+
+On Windows PowerShell use `${PWD}` instead of `$(pwd)` and put the batch command on one line. If port
+8000 is busy, map another one, for example `-p 8080:8000`. The image has a Docker `HEALTHCHECK`
+on `/health`.
+
 ## What this repo does
 
 A telecom operator wants to send a retention offer (a discount or upgrade) to customers who are
@@ -112,6 +126,7 @@ NumPy 2.5 / pandas 3.0 do not support Python 3.11 or older.
 telco-churn-ml-system/
 ├── README.md            quickstart, setup, curl / batch examples
 ├── requirements.txt     pinned dependencies (direct + transitive)
+├── Dockerfile           container for the API (also runs the batch CLI and tests)
 ├── data/                raw CSV (auto-downloaded, checksum-verified) + train/val/test splits
 ├── artifacts/           model.joblib (full fitted Pipeline), baseline_logreg.joblib, metadata.json,
 │                        drift_reference.json, and result files (metrics, audit, benchmark, drift)
