@@ -1,0 +1,180 @@
+{
+  "A_no_drift": {
+    "n_alert": 0,
+    "n_warn": 0,
+    "mean_score": 0.2575,
+    "ref_mean_score": 0.2653,
+    "flag_rate": 0.4162,
+    "top": [
+      {
+        "feature": "MonthlyCharges",
+        "type": "numeric",
+        "psi": 0.0139,
+        "ks_stat": 0.031,
+        "ks_p": 0.3958,
+        "status": "ok"
+      },
+      {
+        "feature": "TotalCharges",
+        "type": "numeric",
+        "psi": 0.0123,
+        "ks_stat": 0.0511,
+        "ks_p": 0.0259,
+        "status": "ok"
+      },
+      {
+        "feature": "tenure",
+        "type": "numeric",
+        "psi": 0.0109,
+        "ks_stat": 0.0426,
+        "ks_p": 0.0957,
+        "status": "ok"
+      },
+      {
+        "feature": "model_score",
+        "type": "prediction",
+        "psi": 0.0045,
+        "ks_stat": null,
+        "ks_p": null,
+        "status": "ok"
+      },
+      {
+        "feature": "StreamingTV",
+        "type": "categorical",
+        "psi": 0.0042,
+        "ks_stat": null,
+        "ks_p": null,
+        "status": "ok"
+      },
+      {
+        "feature": "OnlineBackup",
+        "type": "categorical",
+        "psi": 0.0033,
+        "ks_stat": null,
+        "ks_p": null,
+        "status": "ok"
+      }
+    ]
+  },
+  "B_price_rise_20pct": {
+    "n_alert": 1,
+    "n_warn": 0,
+    "mean_score": 0.2772,
+    "ref_mean_score": 0.2653,
+    "flag_rate": 0.4496,
+    "top": [
+      {
+        "feature": "MonthlyCharges",
+        "type": "numeric",
+        "psi": 1.109,
+        "ks_stat": 0.2344,
+        "ks_p": 0.0,
+        "status": "ALERT"
+      },
+      {
+        "feature": "TotalCharges",
+        "type": "numeric",
+        "psi": 0.0665,
+        "ks_stat": 0.0874,
+        "ks_p": 0.0,
+        "status": "ok"
+      },
+      {
+        "feature": "tenure",
+        "type": "numeric",
+        "psi": 0.0109,
+        "ks_stat": 0.0426,
+        "ks_p": 0.0957,
+        "status": "ok"
+      },
+      {
+        "feature": "model_score",
+        "type": "prediction",
+        "psi": 0.0095,
+        "ks_stat": null,
+        "ks_p": null,
+        "status": "ok"
+      },
+      {
+        "feature": "StreamingTV",
+        "type": "categorical",
+        "psi": 0.0042,
+        "ks_stat": null,
+        "ks_p": null,
+        "status": "ok"
+      },
+      {
+        "feature": "OnlineBackup",
+        "type": "categorical",
+        "psi": 0.0033,
+        "ks_stat": null,
+        "ks_p": null,
+        "status": "ok"
+      }
+    ]
+  },
+  "C_acquisition_campaign": {
+    "n_alert": 5,
+    "n_warn": 0,
+    "mean_score": 0.4233,
+    "ref_mean_score": 0.2653,
+    "flag_rate": 0.6619,
+    "top": [
+      {
+        "feature": "tenure",
+        "type": "numeric",
+        "psi": 0.7609,
+        "ks_stat": 0.4487,
+        "ks_p": 0.0,
+        "status": "ALERT"
+      },
+      {
+        "feature": "PaymentMethod",
+        "type": "categorical",
+        "psi": 0.682,
+        "ks_stat": null,
+        "ks_p": null,
+        "status": "ALERT"
+      },
+      {
+        "feature": "TotalCharges",
+        "type": "numeric",
+        "psi": 0.6777,
+        "ks_stat": 0.386,
+        "ks_p": 0.0,
+        "status": "ALERT"
+      },
+      {
+        "feature": "model_score",
+        "type": "prediction",
+        "psi": 0.4271,
+        "ks_stat": null,
+        "ks_p": null,
+        "status": "ALERT"
+      },
+      {
+        "feature": "Contract",
+        "type": "categorical",
+        "psi": 0.3685,
+        "ks_stat": null,
+        "ks_p": null,
+        "status": "ALERT"
+      },
+      {
+        "feature": "MonthlyCharges",
+        "type": "numeric",
+        "psi": 0.0139,
+        "ks_stat": 0.031,
+        "ks_p": 0.3958,
+        "status": "ok"
+      }
+    ]
+  },
+  "D_concept_drift": {
+    "max_feature_psi": 0.0139,
+    "pr_auc_before": 0.6413,
+    "pr_auc_after": 0.6172,
+    "label_rate_before": 0.2649,
+    "label_rate_after": 0.3104
+  }
+}

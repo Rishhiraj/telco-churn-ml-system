@@ -1,0 +1,53 @@
+{
+  "rows": 7043,
+  "id_column_excluded_from_features": true,
+  "target_excluded_from_features": true,
+  "duplicate_customer_ids": 0,
+  "rows_sharing_identical_feature_vector": 73,
+  "abs_corr_numeric_vs_target": {
+    "tenure": 0.352,
+    "MonthlyCharges": 0.193,
+    "TotalCharges": 0.199,
+    "SeniorCitizen": 0.151
+  },
+  "max_category_churn_purity": {
+    "gender": 0.738,
+    "Partner": 0.803,
+    "Dependents": 0.845,
+    "PhoneService": 0.751,
+    "MultipleLines": 0.751,
+    "InternetService": 0.926,
+    "OnlineSecurity": 0.926,
+    "OnlineBackup": 0.926,
+    "DeviceProtection": 0.926,
+    "TechSupport": 0.926,
+    "StreamingTV": 0.926,
+    "StreamingMovies": 0.926,
+    "Contract": 0.972,
+    "PaperlessBilling": 0.837,
+    "PaymentMethod": 0.848
+  },
+  "blank_TotalCharges_rows": 11,
+  "blank_TotalCharges_all_tenure_zero": true,
+  "notes": [
+    "No feature has |corr| > 0.9 or a category with 100% purity -> no label proxy.",
+    "TotalCharges ~ tenure*MonthlyCharges is known at scoring time (billing system), so it is a legitimate feature, not look-ahead.",
+    "Rows with identical feature vectors are grouped so they land in the same partition (prevents memorisation leakage across splits)."
+  ],
+  "split": {
+    "train": {
+      "rows": 4226,
+      "churn_rate": 0.2655
+    },
+    "val": {
+      "rows": 1409,
+      "churn_rate": 0.2654
+    },
+    "test": {
+      "rows": 1408,
+      "churn_rate": 0.2649
+    },
+    "customer_id_overlap": 0,
+    "feature_vector_overlap": 0
+  }
+}

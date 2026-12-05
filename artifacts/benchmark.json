@@ -1,0 +1,166 @@
+{
+  "env": {
+    "python": "3.13.18",
+    "machine": "x86_64",
+    "cpus": 2,
+    "workers": 1,
+    "n_requests": 2000
+  },
+  "in_process_single_row": {
+    "n": 1000,
+    "mean_ms": 8.225,
+    "p50_ms": 8.286,
+    "p95_ms": 9.959,
+    "p99_ms": 12.0,
+    "max_ms": 60.779
+  },
+  "http_sequential": {
+    "n": 2000,
+    "mean_ms": 13.217,
+    "p50_ms": 12.763,
+    "p95_ms": 16.887,
+    "p99_ms": 20.088,
+    "max_ms": 77.355,
+    "throughput_rps": 75.6
+  },
+  "http_concurrent": {
+    "n": 2000,
+    "mean_ms": 112.922,
+    "p50_ms": 112.023,
+    "p95_ms": 154.578,
+    "p99_ms": 187.869,
+    "max_ms": 258.01,
+    "throughput_rps": 70.7,
+    "threads": 8
+  },
+  "batch_endpoint": [
+    {
+      "batch_size": 1,
+      "p50_ms": 14.876,
+      "p95_ms": 18.637,
+      "records_per_sec": 67.2
+    },
+    {
+      "batch_size": 10,
+      "p50_ms": 13.288,
+      "p95_ms": 17.526,
+      "records_per_sec": 752.6
+    },
+    {
+      "batch_size": 100,
+      "p50_ms": 16.42,
+      "p95_ms": 18.104,
+      "records_per_sec": 6090.1
+    },
+    {
+      "batch_size": 1000,
+      "p50_ms": 39.16,
+      "p95_ms": 45.868,
+      "records_per_sec": 25536.3
+    }
+  ],
+  "robustness": [
+    {
+      "case": "valid record",
+      "status": 200,
+      "outcome": "scored p=0.704"
+    },
+    {
+      "case": "missing TotalCharges (null)",
+      "status": 200,
+      "outcome": "scored p=0.630; warnings=['missing:TotalCharges:imputed_with_train_median']"
+    },
+    {
+      "case": "missing tenure field entirely",
+      "status": 200,
+      "outcome": "scored p=0.447; warnings=['missing:tenure:imputed_with_train_median']"
+    },
+    {
+      "case": "unseen category PaymentMethod",
+      "status": 200,
+      "outcome": "scored p=0.648; warnings=['unseen_category:PaymentMethod=Crypto wallet']"
+    },
+    {
+      "case": "extreme MonthlyCharges = 9,999",
+      "status": 200,
+      "outcome": "scored p=0.727; warnings=['out_of_training_range:MonthlyCharges=9999.0', 'out_of_training_range:TotalCharges=9999.0']"
+    },
+    {
+      "case": "tenure = 900 months (out of range)",
+      "status": 200,
+      "outcome": "scored p=0.132; warnings=['out_of_training_range:tenure=900.0', 'out_of_training_range:TotalCharges=20000.0']"
+    },
+    {
+      "case": "negative tenure",
+      "status": 422,
+      "outcome": "INVALID_PAYLOAD: tenure - Input should be greater than or equal to 0"
+    },
+    {
+      "case": "string in numeric field",
+      "status": 422,
+      "outcome": "INVALID_PAYLOAD: MonthlyCharges - Input should be a valid number, unable to parse string as a number"
+    },
+    {
+      "case": "SeniorCitizen = 7",
+      "status": 422,
+      "outcome": "INVALID_PAYLOAD: SeniorCitizen - Input should be 0 or 1"
+    },
+    {
+      "case": "extra unknown field",
+      "status": 422,
+      "outcome": "INVALID_PAYLOAD: Age - Extra inputs are not permitted"
+    },
+    {
+      "case": "required categorical missing",
+      "status": 422,
+      "outcome": "INVALID_PAYLOAD: Contract - Field required"
+    },
+    {
+      "case": "NaN / Infinity literal",
+      "status": 422,
+      "outcome": "INVALID_PAYLOAD: MonthlyCharges - Input should be a finite number"
+    },
+    {
+      "case": "TotalCharges >> tenure x Monthly",
+      "status": 422,
+      "outcome": "INVALID_PAYLOAD: body - Value error, TotalCharges inconsistent with tenure x MonthlyCharges"
+    },
+    {
+      "case": "empty JSON body",
+      "status": 422,
+      "outcome": "INVALID_PAYLOAD: gender - Field required"
+    },
+    {
+      "case": "not JSON at all",
+      "status": 422,
+      "outcome": "INVALID_PAYLOAD: body - JSON decode error"
+    }
+  ],
+  "http_sequential_fallback": {
+    "n": 1000,
+    "mean_ms": 6.464,
+    "p50_ms": 6.38,
+    "p95_ms": 7.624,
+    "p99_ms": 8.963,
+    "max_ms": 86.147,
+    "throughput_rps": 154.7
+  },
+  "fallback_health": {
+    "status": "degraded",
+    "model_loaded": true,
+    "model_version": "churn-lgbm-1.0.0",
+    "uptime_s": 6.9,
+    "requests_served": 1050,
+    "fallback_count": 1050
+  },
+  "batch_cli_100k": {
+    "input_rows": 100000,
+    "scored": 100000,
+    "rejected": 0,
+    "model_version": "churn-lgbm-1.0.0",
+    "wall_seconds": 3.682,
+    "scoring_seconds": 0.9473,
+    "end_to_end_records_per_sec": 27159.8,
+    "model_only_records_per_sec": 105561.6
+  }
+}

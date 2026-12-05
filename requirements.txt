@@ -1,0 +1,46 @@
+# Fully locked dependency set (direct + transitive), generated with 'pip freeze' from a clean venv
+# where the full pipeline and all tests pass. Requires Python >= 3.12 (tested on 3.12 and 3.13).
+# Direct dependencies: numpy pandas scipy scikit-learn lightgbm joblib fastapi pydantic uvicorn
+#   httpx pytest matplotlib. Everything else is transitive but pinned so a
+#   fresh install can never pick up a newer, incompatible release (e.g. opentelemetry-api).
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+certifi==2026.11.20
+charset-normalizer==3.5.3
+click==8.5.1
+cloudpickle==3.1.3
+contourpy==1.4.0
+cycler==0.12.1
+fastapi==0.165.1
+fonttools==4.69.1
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.29.0
+idna==3.21
+iniconfig==2.3.1
+joblib==1.6.0
+kiwisolver==1.5.1
+lightgbm==4.7.0
+matplotlib==3.11.2
+narwhals==2.30.0
+numpy==2.5.3
+opentelemetry-api==1.45.0
+packaging==26.4
+pandas==3.0.5
+pillow==13.0.0
+pluggy==1.7.0
+pydantic==2.13.5
+pydantic_core==2.46.5
+Pygments==2.21.0
+pyparsing==3.3.3
+pytest==9.1.1
+python-dateutil==4.0.0
+scikit-learn==1.9.1
+scipy==1.18.1
+starlette==1.7.0
+threadpoolctl==3.8.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+tzdata==2026.6
+uvicorn==0.54.0

@@ -1,0 +1,22 @@
+{
+  "threshold": 0.24,
+  "pr_auc": 0.6413,
+  "roc_auc": 0.8386,
+  "recall_at_p60": 0.6354,
+  "precision": 0.5034,
+  "recall": 0.7909,
+  "f1_churn": 0.6152,
+  "f1_macro": 0.7083,
+  "accuracy": 0.7379,
+  "brier": 0.1378,
+  "confusion": {
+    "tn": 744,
+    "fp": 291,
+    "fn": 78,
+    "tp": 295
+  },
+  "expected_cost_usd": 156800.0,
+  "do_nothing_cost_usd": 186500.0,
+  "savings_vs_do_nothing_usd": 29700.0,
+  "cost_per_customer_usd": 111.36
+}
