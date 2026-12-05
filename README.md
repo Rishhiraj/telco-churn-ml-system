@@ -5,13 +5,44 @@ REST API and a batch command-line tool.
 
 ## How to run
 
-Needs **Python 3.12 or newer**. Run every command from the repository root.
+There are two ways to run it. Both use the trained model already in `artifacts/`.
 
-**1. Set up (once)**
+* **Option A: Docker**. Quickest; needs only Docker, no Python setup.
+* **Option B: Python**. Needs Python 3.12 or newer; lets you also retrain the model.
+
+Start with:
 
 ```bash
 git clone https://github.com/Rishhiraj/telco-churn-ml-system.git
 cd telco-churn-ml-system
+```
+
+### Option A: Docker
+
+```bash
+docker build -t churn-api .                            # build the image (once, a few minutes)
+docker run --rm -p 8000:8000 churn-api                 # REST API; open http://localhost:8000/docs
+```
+
+In a second terminal:
+
+```bash
+docker run --rm churn-api python -m pytest -q          # run the 25 tests inside the container
+docker run --rm -v "$(pwd)/outputs:/app/outputs" churn-api \
+    python -m serving.app --input data/test.csv --output outputs/scored.csv   # batch -> ./outputs/scored.csv
+```
+
+On Windows PowerShell use `${PWD}` instead of `$(pwd)` and put the batch command on one line. If port
+8000 is busy, map another one, for example `-p 8080:8000` and open `http://localhost:8080/docs`.
+The image has a Docker `HEALTHCHECK` on `/health`.
+
+### Option B: Python
+
+Run every command from the repository root.
+
+**1. Set up (once)**
+
+```bash
 python -m venv .venv
 source .venv/bin/activate            # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -43,20 +74,6 @@ In a second terminal (with the same `.venv` activated):
 python -m serving.app --input data/test.csv --output outputs/scored.csv   # batch scoring
 python -m serving.benchmark                                               # latency / throughput (~2 min)
 ```
-
-**Or run everything with Docker** (no Python setup needed)
-
-```bash
-docker build -t churn-api .
-docker run --rm -p 8000:8000 churn-api                 # REST API; open http://localhost:8000/docs
-docker run --rm churn-api python -m pytest -q          # tests inside the container
-docker run --rm -v "$(pwd)/outputs:/app/outputs" churn-api \
-    python -m serving.app --input data/test.csv --output outputs/scored.csv   # batch -> ./outputs/scored.csv
-```
-
-On Windows PowerShell use `${PWD}` instead of `$(pwd)` and put the batch command on one line. If port
-8000 is busy, map another one, for example `-p 8080:8000`. The image has a Docker `HEALTHCHECK`
-on `/health`.
 
 ## What this repo does
 
