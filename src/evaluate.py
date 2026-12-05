@@ -157,8 +157,9 @@ def drift_report():
       B. price rise: MonthlyCharges +20%      (data drift on a numeric feature)
       C. acquisition campaign: 60% of the window are new month-to-month
          customers with tenure <= 6, paying by electronic check  (covariate drift)
-      D. concept drift: features unchanged but true churn of one-year
-         contracts doubled (only visible once labels arrive -> PR-AUC drop)
+      D. concept drift: features unchanged, but 25% of one-year-contract
+         non-churners relabelled as churners (their churn rate ~13% -> ~35%);
+         only visible once labels arrive -> PR-AUC drop
     Writes artifacts/drift_report.json
     """
     from src.data_pipeline import load_splits
